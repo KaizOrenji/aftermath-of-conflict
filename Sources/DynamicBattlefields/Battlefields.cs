@@ -85,11 +85,13 @@ internal sealed class BattlefieldSystem(PopulationData data, BattlefieldMap map,
     private List<Field> _fields = [];
     private readonly List<Knockdown> _knockdowns = [];
     private double _nextMarkerExpiry;
+    private byte[]? _unreadableState;
 
     private readonly record struct Knockdown(CharacterId Victim, Vector2 At, string FirstFaction, string SecondFaction, bool PlayerFight);
 
     public void HitResolved(World world, in CombatHit hit)
     {
+        if (_unreadableState is not null) return;
         if (hit.Source is not (CombatHitSource.Melee or CombatHitSource.Projectile) ||
             !hit.VictimWasAlive || hit.VictimWasIncapacitated ||
             !world.Characters.TryResolveNext(hit.Attacker, out int attacker) ||
@@ -108,6 +110,7 @@ internal sealed class BattlefieldSystem(PopulationData data, BattlefieldMap map,
     }
     public void SlowWorld(World world)
     {
+        if (_unreadableState is not null) return;
         double now = world.GameHours;
         bool changed = Prune(world, now);
         foreach (var knockdown in _knockdowns)
@@ -123,6 +126,7 @@ internal sealed class BattlefieldSystem(PopulationData data, BattlefieldMap map,
 
     public void Ready(World world, bool fromSave)
     {
+        if (_unreadableState is not null) { Publish(world.GameHours); return; }
         _stages.Clear();
         Prune(world, world.GameHours);
         RefreshCamps(world, world.GameHours);
@@ -243,11 +247,22 @@ internal sealed class BattlefieldSystem(PopulationData data, BattlefieldMap map,
         return nearest.Fallen.Count >= MinimumFallen;
     }
 
-    public void Write(Stream stream) => JsonSerializer.Serialize(stream, _fields);
+    public void Write(Stream stream)
+    {
+        if (_unreadableState is { } raw) { stream.Write(raw); return; }
+        JsonSerializer.Serialize(stream, _fields);
+    }
 
     public void Read(Stream stream)
     {
-        var loaded = JsonSerializer.Deserialize<List<Field>>(stream) ?? throw new InvalidDataException("Missing battlefield state.");
+        using var buffer = new MemoryStream();
+        stream.CopyTo(buffer);
+        _unreadableState = buffer.ToArray();
+        _fields.Clear();
+        _knockdowns.Clear();
+        // Meitou logs a failed Read but can still call Write on the next save.
+        // Preserve the original section verbatim until the player repairs it.
+        var loaded = JsonSerializer.Deserialize<List<Field>>(_unreadableState) ?? throw new InvalidDataException("Missing battlefield state.");
         var ids = new HashSet<ulong>();
         var keys = new HashSet<int>();
         if (loaded.Count > MaxFields || loaded.Any(field => field is null || !float.IsFinite(field.X) || !float.IsFinite(field.Z) ||
@@ -260,6 +275,7 @@ internal sealed class BattlefieldSystem(PopulationData data, BattlefieldMap map,
             field.Fallen.Any(id => id == 0 || !ids.Add(id)) || !ValidLoot(field)))
             throw new InvalidDataException("Invalid battlefield state.");
         _fields = loaded;
+        _unreadableState = null;
         _knockdowns.Clear();
     }
 
@@ -280,6 +296,12 @@ internal sealed class BattlefieldSystem(PopulationData data, BattlefieldMap map,
         field.Loot[1] is { Record: CampLoot.ArmourRecord } armour && armour.Tag == CampLoot.TagFor(field, 1);
     public void Hash(ref StateHasher hash)
     {
+        if (_unreadableState is { } raw)
+        {
+            hash.Add(raw.Length);
+            foreach (byte value in raw) hash.Add((int)value);
+            return;
+        }
         hash.Add(_fields.Count);
         foreach (var field in _fields)
         {

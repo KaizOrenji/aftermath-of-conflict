@@ -38,6 +38,7 @@ internal static class Integration
         var modPath = Path.Combine(Path.GetFullPath(staged), "Dynamic Battlefields.mod");
         var walk = new OpenGroundWalkability((_, _) => 150);
         World? active = null;
+        byte[]? expectedDamaged = null;
         var runtime = typeof(ModHost).Assembly.GetName().Version!;
         var host = ModHost.Load(new ModHostOptions([new ModInfo("Dynamic Battlefields", modPath, ModSource.Local)], data, population, () => active,
             GameVersion: new CodeModVersion(runtime.Major, runtime.Minor, runtime.Build)));
@@ -159,10 +160,16 @@ internal static class Integration
         fresh.GameHours=194; TickOnlyBattlefields(fresh);
         Check(Markers(fresh).Count==2,"Separate player and NPC incidents retain distinct records");
         Check(fresh.NestBuildings.Meshes().Count==4,"Nearby second incident does not duplicate the camp");
+        using var corrupted = Open(savePath, damaged: true);
+        TickOnlyBattlefields(corrupted);
+        Check(Markers(corrupted).Count == 0, "Unreadable mod payload disables its aftermath map and events");
+        var recaptured=SaveCapture.Capture(corrupted,population,new SaveClock(4,1,0),options:new SaveCaptureOptions{DataFiles=data.Files,Levels=levels,Placements=towns,Seed=corrupted.Seed});
+        host.CaptureSaveData(corrupted,recaptured.ModData);
+        Check(expectedDamaged is not null && recaptured.ModData.TryGetValue(ModId,out var preserved) && preserved.SequenceEqual(expectedDamaged),"Unreadable mod payload is recaptured byte-for-byte, not replaced with empty JSON");
         foreach (var registration in registrations) registration.Dispose();
         Console.WriteLine($"PASS {_checks} — {language}");
 
-        World Open(string? load = null)
+        World Open(string? load = null, bool damaged = false)
         {
             var systems = StandardSystems.Build(population, walk, new StandardSystemOptions
             {
@@ -181,6 +188,14 @@ internal static class Integration
             {
                 var file = SaveGame.Load(load);
                 SaveLoader.Load(opened, file, population, new SaveLoadOptions { Appearances = appearances });
+                if (damaged)
+                {
+                    byte[] damagedBytes = file.ModData[ModId];
+                    int json = Array.IndexOf(damagedBytes, (byte)'[');
+                    if (json < 0) throw new InvalidDataException("Fixture must contain a JSON payload");
+                    damagedBytes[json] = (byte)'!';
+                    expectedDamaged = damagedBytes.ToArray();
+                }
                 host.RestoreSaveData(opened, file.ModData);
                 opened.TellReady(fromSave: true);
             }
