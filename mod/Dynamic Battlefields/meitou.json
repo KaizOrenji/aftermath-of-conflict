@@ -1,0 +1,10 @@
+{
+  "id": "kenshiprojects.dynamic-battlefields",
+  "apiVersion": 2,
+  "gameVersion": "=0.53.0",
+  "version": "0.4.0",
+  "assemblies": [
+    "DynamicBattlefields.Meitou.dll"
+  ],
+  "entry": "DynamicBattlefields.BattlefieldsMod"
+}

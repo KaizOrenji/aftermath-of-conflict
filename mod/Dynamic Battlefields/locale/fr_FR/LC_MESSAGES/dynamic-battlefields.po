@@ -1,0 +1,28 @@
+msgid ""
+msgstr ""
+"Language: fr_FR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Recent battlefield"
+msgstr "Champ de bataille récent"
+
+msgid "{1} opponents fell here recently."
+msgstr "{1} adversaires sont tombés ici récemment."
+
+msgid "{1} combatants fell here recently."
+msgstr "{1} combattants sont tombés ici récemment."
+
+msgid "Track battles between NPC factions"
+msgstr "Suivre les batailles entre factions PNJ"
+
+msgid "Conflict aftermath"
+msgstr "Vestiges d'un conflit"
+
+msgid "Abandoned shelter nearby."
+msgstr "Abri abandonné à proximité."
+
+msgid "Create abandoned camps"
+msgstr "Créer des campements abandonnés"
+
+msgid "Spawn optional salvage (disabled by default)"
+msgstr "Objets récupérables facultatifs (désactivés par défaut)"

@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup><Compile Include="../DynamicBattlefields/*.cs" /></ItemGroup>
+  <ItemGroup><Reference Update="Meitou.Core;Meitou.Data;Meitou.Simulation;MeitouClient"><Private>true</Private></Reference></ItemGroup>
+</Project>
