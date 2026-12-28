@@ -5,7 +5,7 @@ Requirements: .NET SDK 11.0.100 and your own official Meitou 0.53.0 DLL director
 From the repository root, with the path pointing to your existing official Meitou installation:
 
 ```powershell
-$refs = 'C:\path\to\official\Meitou-0.53.0'
+$refs = 'C:\path\to\official\Meitou-0.27.0'
 dotnet build Sources/DynamicBattlefields/DynamicBattlefields.csproj -c Release --artifacts-path ./out -p:GameDir=$refs
 dotnet build Sources/PureChecks/PureChecks.csproj -c Release --artifacts-path ./out -p:GameDir=$refs
 dotnet ./out/bin/PureChecks/release/PureChecks.dll
@@ -30,3 +30,5 @@ dotnet ./out/bin/Verification/release/Verification.dll $refs verify 'C:\path\to\
 ```
 
 Repeat with a new output directory and `fr_FR`. Do not reuse real saves.
+## Meitou 0.27 compatibility candidate 0.4.2
+Version distincte : cible exacte 0.27.0/API 2. Source C# de production inchangée, manifeste adapté, tests synthétiques sur les DLL exactes installées : 30/30 EN et 30/30 FR (traces locales, seuil/deduplication/caps, expiration, état corrompu). Aucun jeu graphique, GPU ni sauvegarde utilisateur. La version 0.53 historique reste distincte.

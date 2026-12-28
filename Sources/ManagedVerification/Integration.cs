@@ -42,8 +42,8 @@ internal static class Integration
         var runtime = typeof(ModHost).Assembly.GetName().Version!;
         var host = ModHost.Load(new ModHostOptions([new ModInfo("Dynamic Battlefields", modPath, ModSource.Local)], data, population, () => active,
             GameVersion: new CodeModVersion(runtime.Major, runtime.Minor, runtime.Build)));
-        Check(host.Mods.Count == 1 && host.Notices.Count == 0 && runtime.Minor == 53 && runtime.Build == 0,
-            "Official Meitou 0.53.0 loader accepts the packaged mod");
+        Check(host.Mods.Count == 1 && host.Notices.Count == 0 && runtime.Minor == 27 && runtime.Build == 0,
+            "Installed Meitou 0.27.0 loader accepts the packaged mod");
         var ui = new UiHost();
         var registrations = host.RegisterUi((extension, folder, text) => ui.Register(extension, folder, text));
         ui.Diagnostic += diagnostic => throw diagnostic.Error;
